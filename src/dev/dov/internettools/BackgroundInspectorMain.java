@@ -129,7 +129,7 @@ public final class BackgroundInspectorMain {
             }
         }catch(Throwable e){try{String message=e instanceof IOException&&e.getMessage()!=null?e.getMessage():"";if(!message.matches("[A-Za-z0-9_ .:()/-]{1,160}"))message="";result.put("state","background_inspection_failed").put("stage",phase).put("error",e.getClass().getSimpleName()+(message.isEmpty()?"":": "+message));}catch(Exception ignored){}}
         finally{if(current!=null)current.close();}
-        try{result.put("inspectorVersion","1.0.1").put("connectionAttempts",attempts).put("backgroundInstancesSeen",backgroundInstances.size()).put("runtimeErrors",runtimeErrors).put("transportLosses",transportLosses).put("passiveBeforeAttach",passive).put("startupTimeline",timeline).put("contextEvents",contextEvents);if(!result.has("requestBlockingVerified"))result.put("requestBlockingVerified",false);}catch(Exception ignored){}
+        try{result.put("inspectorVersion","1.0.4").put("connectionAttempts",attempts).put("backgroundInstancesSeen",backgroundInstances.size()).put("runtimeErrors",runtimeErrors).put("transportLosses",transportLosses).put("passiveBeforeAttach",passive).put("startupTimeline",timeline).put("contextEvents",contextEvents);if(!result.has("requestBlockingVerified"))result.put("requestBlockingVerified",false);}catch(Exception ignored){}
         emit(result);System.exit(0);
     }
     private static void emit(JSONObject result){if(emitted.compareAndSet(false,true)){System.out.println(result.toString());System.out.flush();}}

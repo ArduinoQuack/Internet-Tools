@@ -31,6 +31,12 @@ For example, leave Samsung Internet in Secret mode, then tap a link in Messages.
 
 Turn this off to use Samsung's usual behavior. Both switches are on by default. Tap **Restart browser** after changing them so already-running browser services use the new settings.
 
+### Browser identity
+
+**Desktop Identity + Mobile Layout** tells sites you’re using desktop Chromium and keeps the phone-sized viewport. **Full Desktop Mode** uses Samsung Internet’s desktop layout. Choose **Default Mobile** to use the usual browser identity.
+
+You can set a different mode for an exact hostname under **Website overrides**. Refresh the page after changing the mode.
+
 ## Compatibility
 
 Built for Samsung Internet **30.0.5.27**. Tested development setup: Galaxy S24+ (`SM-S926U`), Android 16, with an Xposed-compatible framework. The APK requires Android 11 or newer, but other devices and browser versions have not been verified.

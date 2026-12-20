@@ -100,7 +100,7 @@ public final class DiagnosticsActivity extends AppCompatActivity implements Shar
             .setTitle("uBO updates").setMessage("Filter lists auto-update while uBO runs. Compatibility builds update with Internet Tools. Based on uBlock Origin 1.75.0.")
             .setPositiveButton("Done",null).show());
         footer.addView(diagnostics,new LinearLayout.LayoutParams(0,dp(48),1)); footer.addView(updates,new LinearLayout.LayoutParams(0,dp(48),1)); body.addView(footer);
-        space(body,12); TextView version=text("1.0.1",12,0xff738078); version.setGravity(Gravity.CENTER); body.addView(version);
+        space(body,12); TextView version=text("1.0.4",12,0xff738078); version.setGravity(Gravity.CENTER); body.addView(version);
         MaterialButton back=textButton("Back");back.setOnClickListener(v->finish());body.addView(back,new LinearLayout.LayoutParams(-1,dp(48)));
         updateState();
     }
@@ -200,7 +200,7 @@ public final class DiagnosticsActivity extends AppCompatActivity implements Shar
         }); content.addView(copy,new LinearLayout.LayoutParams(-1,dp(56))); sheet.setOnDismissListener(v -> diagnosticLog=null); sheet.setContentView(content); sheet.show();
     }
     private String report() {
-        StringBuilder result=new StringBuilder("Internet Tools 1.0.1\n\n");
+        StringBuilder result=new StringBuilder("Internet Tools 1.0.4\n\n");
         result.append("Device: ").append(android.os.Build.MANUFACTURER).append(" ").append(android.os.Build.MODEL).append(" · Android ").append(android.os.Build.VERSION.RELEASE).append(" (API ").append(android.os.Build.VERSION.SDK_INT).append(")\n\n");
         result.append(bridge.getString("state","No action yet")).append('\n').append(bridge.getString("detail",""));
         for(Map.Entry<String,?> e:getSharedPreferences("status",MODE_PRIVATE).getAll().entrySet()) result.append("\n\n").append(e.getKey().equals("uBO startup fix")?"uBO startup fix (previously recorded)":e.getKey()).append('\n').append(e.getValue());

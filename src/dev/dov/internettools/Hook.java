@@ -28,16 +28,28 @@ public final class Hook implements IXposedHookLoadPackage, IXposedHookZygoteInit
     private int installed;
     private Context app;
     private UboInstaller ubo;
+    private BrowserIdentityHook identity;
 
     @Override public void handleLoadPackage(final XC_LoadPackage.LoadPackageParam lp) throws Throwable {
         if (!LinkPolicy.BROWSER.equals(lp.packageName)) return;
         final ClassLoader cl = lp.classLoader;
         installPrivacy(cl);
         installLinks(cl);
+        if (LinkPolicy.BROWSER.equals(lp.processName)) {
+            hook(cl, P + "artificial_intelligence.common.SummaryPageController", "loadScript", new XC_MethodHook() {
+                @Override protected void afterHookedMethod(MethodHookParam p) {
+                    if (BrowserSettings.summarizeReadablePages && p.getResult() instanceof String) {
+                        p.setResult(SummaryScript.allowPaidMetadata((String) p.getResult()));
+                    }
+                }
+            });
+            identity = new BrowserIdentityHook(this, cl);
+        }
         ubo = new UboInstaller(this, cl, LinkPolicy.BROWSER.equals(lp.processName), modulePath);
         hook(cl, "com.sec.terrace.TerraceHelper", "initializeAfterBrowserStartupCompleted", new XC_MethodHook() {
             @Override protected void afterHookedMethod(MethodHookParam p) {
                 if(ubo!=null)ubo.onBrowserReady();
+                if (identity != null) identity.onBrowserReady();
                 new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
                     @Override public void run() { report(lp.processName); }
                 }, 1500);
@@ -46,7 +58,8 @@ public final class Hook implements IXposedHookLoadPackage, IXposedHookZygoteInit
         XposedHelpers.findAndHookMethod(Application.class, "attach", Context.class, new XC_MethodHook() {
             @Override protected void afterHookedMethod(MethodHookParam p) {
                 app = (Context) p.args[0];
-                BrowserSettings.attach(app);
+                if (identity != null) identity.attach(app);
+                BrowserSettings.attach(app, identity == null ? null : identity::settingsChanged);
                 ubo.attach(app);
                 new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
                     @Override public void run() { report(lp.processName); }

@@ -9,7 +9,7 @@ import android.content.SharedPreferences;
 import java.util.UUID;
 
 final class BridgeContract {
-    static final String BUILD = "1.0.1";
+    static final String BUILD = "1.0.4";
     static final String ACTION = "dev.dov.internettools.COMMAND";
     static final String REQUEST = "ip.request";
     static final String COMMAND = "ip.command";

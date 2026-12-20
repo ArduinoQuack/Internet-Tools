@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.4
+
+- Fix desktop identity on Samsung Internet when the browser exposes pages directly.
+- Show browser identity connection details in the troubleshooting report.
+
+## 1.0.3
+
+- Add desktop identity with a mobile layout, full desktop mode, and per-site settings.
+
+## 1.0.2
+
+- Let Samsung Internet try to summarize readable articles that a site labels as paid.
+
+
 ## 1.0.1
 
 - Add Samsung privacy and normal-tab switches to the main screen.

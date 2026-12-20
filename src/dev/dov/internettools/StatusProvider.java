@@ -14,6 +14,14 @@ public final class StatusProvider extends ContentProvider {
     @Override public Bundle call(String method, String arg, Bundle b) {
         requireBrowser();
         if("settings".equals(method))return SettingsStore.snapshot(getContext());
+        if ("browserIdentity".equals(method) && b != null) {
+            String state = b.getString("state", "idle");
+            getContext().getSharedPreferences("status", 0).edit()
+                .putString("browserIdentity", state)
+                .putString("Browser identity details", state + "\n" + b.getString("detail", ""))
+                .apply();
+            return Bundle.EMPTY;
+        }
         if ("uboEvent".equals(method) && b != null) {
             String record = b.getString("state", "unknown") + "\n" + b.getString("detail", "") + "\nReported: " + new java.util.Date();
             getContext().getSharedPreferences("status", 0).edit().putString("uBlock Origin", record).apply();

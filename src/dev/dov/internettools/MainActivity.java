@@ -25,7 +25,9 @@ import com.google.android.material.materialswitch.MaterialSwitch;
 public final class MainActivity extends AppCompatActivity implements SharedPreferences.OnSharedPreferenceChangeListener {
     private static final int TEXT=0xfff2f5f1,MUTED=0xffabb5ad,MINT=0xffb7f2cf,SURFACE=0xff141715;
     private SharedPreferences settings,bridge;
-    private MaterialSwitch privacy,normalLinks;
+    private MaterialSwitch privacy, normalLinks, summarizeReadablePages;
+    private MaterialButton identityMode;
+    private TextView identityHint;
     private MaterialButton ubo,restart;
     private TextView status,message;
     private LinearLayout restartRow;
@@ -56,11 +58,88 @@ public final class MainActivity extends AppCompatActivity implements SharedPrefe
 
         LinearLayout links=card(body);normalLinks=switchRow(links,"Keep new links out of Secret mode","Open links from other apps in normal tabs, even if you last used Secret mode.",R.id.normal_links_switch);normalLinks.setOnCheckedChangeListener((v,on)->save(SettingsStore.NORMAL_LINKS,on));space(body,20);
 
+        summarizeReadablePages = switchRow(card(body), "Summarize readable articles",
+            "Try summaries on articles you can read, even if the site labels them as paid.",
+            R.id.summarize_readable_pages_switch);
+        summarizeReadablePages.setOnCheckedChangeListener((v, on) -> save(SettingsStore.SUMMARIZE_READABLE_PAGES, on));
+        space(body, 14);
+
+        LinearLayout identity = card(body);
+        identity.addView(text("Browser identity", 23, TEXT));
+        space(identity, 6);
+        identityHint = text("", 14, MUTED);
+        identity.addView(identityHint);
+        space(identity, 8);
+        identityMode = button("", true);
+        identityMode.setOnClickListener(v -> chooseIdentity(null));
+        identity.addView(identityMode, new LinearLayout.LayoutParams(-1, dp(52)));
+        MaterialButton websites = button("Website overrides", true);
+        websites.setOnClickListener(v -> showWebsiteRules());
+        identity.addView(websites, new LinearLayout.LayoutParams(-1, dp(48)));
+        space(body, 20);
+
         restartRow=column();message=text("Restart Samsung Internet to apply changes.",13,MUTED);restartRow.addView(message);space(restartRow,10);
         restart=button("Restart browser",true);restart.setId(R.id.restart_browser);restart.setOnClickListener(v->BrowserControl.restart(this));restartRow.addView(restart,new LinearLayout.LayoutParams(-1,dp(52)));body.addView(restartRow);space(body,20);
         MaterialButton support=button("Troubleshooting",true);support.setId(R.id.support_tools);support.setOnClickListener(v->startActivity(new Intent(this,DiagnosticsActivity.class)));body.addView(support,new LinearLayout.LayoutParams(-1,dp(48)));
-        TextView version=text("1.0.1",12,0xff738078);version.setGravity(Gravity.CENTER);body.addView(version);refresh();
+        TextView version=text(BridgeContract.BUILD,12,0xff738078);version.setGravity(Gravity.CENTER);body.addView(version);refresh();
     }
+    private void chooseIdentity(String host) {
+        IdentitySettings policy = SettingsStore.identity(this);
+        IdentitySettings.Mode[] modes = IdentitySettings.Mode.values();
+        int offset = host == null ? 0 : 1;
+        String[] labels = new String[modes.length + offset];
+        if (offset != 0) labels[0] = "Use global setting";
+        for (int i = 0; i < modes.length; i++) labels[i + offset] = modes[i].label;
+
+        IdentitySettings.Mode checked = host == null ? policy.global : policy.sites.get(host);
+        new MaterialAlertDialogBuilder(this).setTitle(host == null ? "Browser identity" : host)
+            .setSingleChoiceItems(labels, checked == null ? 0 : checked.ordinal() + offset, (dialog, which) -> {
+                IdentitySettings.Mode choice = which < offset ? null : modes[which - offset];
+                if (host == null) SettingsStore.setIdentity(this, choice);
+                else SettingsStore.setSiteIdentity(this, host, choice);
+                dialog.dismiss();
+                refresh();
+            })
+            .setNegativeButton("Cancel", null).show();
+    }
+
+    private void showWebsiteRules() {
+        IdentitySettings policy = SettingsStore.identity(this);
+        String[] hosts = policy.sites.keySet().toArray(new String[0]);
+        String[] labels = new String[hosts.length];
+        for (int i = 0; i < hosts.length; i++) labels[i] = hosts[i] + "\n" + policy.sites.get(hosts[i]).label;
+        MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(this)
+            .setTitle("Website overrides").setNegativeButton("Done", null);
+        if (hosts.length < IdentitySettings.MAX_SITES) dialog.setPositiveButton("Add website", (d, w) -> addWebsite());
+        if (hosts.length == 0) dialog.setMessage("Website overrides apply to the exact hostname you enter.");
+        else dialog.setItems(labels, (d, which) -> chooseIdentity(hosts[which]));
+        dialog.show();
+    }
+
+    private void addWebsite() {
+        com.google.android.material.textfield.TextInputLayout field =
+            new com.google.android.material.textfield.TextInputLayout(this);
+        field.setHint("Website address");
+        field.setPadding(dp(24), dp(12), dp(24), 0);
+        com.google.android.material.textfield.TextInputEditText input =
+            new com.google.android.material.textfield.TextInputEditText(field.getContext());
+        input.setSingleLine();
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
+        field.addView(input);
+        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this).setTitle("Add website")
+            .setView(field).setNegativeButton("Cancel", null).setPositiveButton("Next", null).create();
+        dialog.setOnShowListener(d -> dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String host = IdentitySettings.enteredHost(input.getText() == null ? "" : input.getText().toString());
+            if (host == null) {
+                field.setError("Enter a website like example.com");
+                return;
+            }
+            dialog.dismiss();
+            chooseIdentity(host);
+        }));
+        dialog.show();
+    }
+
     private void save(String key,boolean value){if(updating)return;SettingsStore.set(this,key,value);refresh();}
     private boolean installed(){
         String state=bridge.getString("state","");if("removed".equals(state)||"not_installed".equals(state))return false;
@@ -68,7 +147,15 @@ public final class MainActivity extends AppCompatActivity implements SharedPrefe
     }
     private boolean busy(){return OperationState.busy(bridge.getString("state",""));}
     private void refresh(){
-        if(status==null)return;updating=true;privacy.setChecked(settings.getBoolean(SettingsStore.PRIVACY,true));normalLinks.setChecked(settings.getBoolean(SettingsStore.NORMAL_LINKS,true));updating=false;
+        if(status==null)return;updating=true;privacy.setChecked(settings.getBoolean(SettingsStore.PRIVACY,true));normalLinks.setChecked(settings.getBoolean(SettingsStore.NORMAL_LINKS,true));
+        summarizeReadablePages.setChecked(settings.getBoolean(SettingsStore.SUMMARIZE_READABLE_PAGES,true));
+        updating=false;
+        IdentitySettings policy = SettingsStore.identity(this);
+        identityMode.setText(policy.global.label);
+        String identityStatus = getSharedPreferences("status", 0).getString("browserIdentity", "");
+        identityHint.setText(policy.hasHybrid() && "unavailable".equals(identityStatus)
+            ? "Desktop identity couldn’t connect. Samsung Internet will use its usual identity for those pages."
+            : "Refresh the page after changing a setting. Some sites send different pages to desktop browsers.");
         String state=bridge.getString("state","");boolean working=busy();boolean exists=installed();
         boolean enabled=false;try{enabled=new org.json.JSONObject(getSharedPreferences("status",0).getString("Native extension","{}")).optBoolean("enabled",false);}catch(Exception ignored){}
         status.setText(working?"Working…":exists?(enabled?"Enabled":"Off"):"Ready to set up");ubo.setText(exists?"uBlock settings":"Set up uBlock");ubo.setEnabled(!working);restart.setEnabled(!working);
